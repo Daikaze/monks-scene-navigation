@@ -1,4 +1,6 @@
-# Monk's Scene Navigation 14.02.4 for Foundry V14
+# Monk's Scene Navigation 14.02.5 for Foundry V13 and V14
+
+The same package works with D&D5e 5.3.3 on Foundry V13 and V14, and with D&D5e 6.1.2 on compatible V14 builds. Navigation uses Foundry core APIs and has no system dependency. The minimum core version is 13.347. For D&D5e 5.3.3 on V13, use build 13.351 or later. Scene levels are available only in V14.
 
 Daikaze fork, modified 2026-12-21. In Foundry Setup, open Add-on Modules and update Monk's Scene Navigation. For a new installation, use Install Module with the [manifest URL](https://raw.githubusercontent.com/Daikaze/monks-scene-navigation/main/module.json). Back up the original module before switching to this fork. The module ID and settings are unchanged.
 

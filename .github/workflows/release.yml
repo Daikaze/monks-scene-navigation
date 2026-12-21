@@ -27,7 +27,8 @@ jobs:
           v = m['version']
           assert re.fullmatch(r'14\.\d+\.\d+', v)
           assert m['id'] == 'monks-scene-navigation'
-          assert m['compatibility']['minimum'] == '14'
+          assert m['compatibility']['minimum'] == '13.347'
+          assert m['compatibility']['verified'] == '14'
           assert m['manifest'] == 'https://raw.githubusercontent.com/Daikaze/monks-scene-navigation/main/module.json'
           assert m['download'] == f'https://github.com/Daikaze/monks-scene-navigation/releases/download/v{v}/monks-scene-navigation-{v}.zip'
           for name in m['esmodules'] + m['styles']:

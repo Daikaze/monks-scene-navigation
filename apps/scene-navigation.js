@@ -1,6 +1,19 @@
 /* Daikaze fork, modified 2026-12-21. Horizontal scene navigation and V14 fixes. */
 
 import { setting } from '../monks-scene-navigation.js';
+
+// V13 passes the target alone. V14 passes an event and a target.
+export function menuEntry(entry) {
+    if (game.release.generation >= 14) return entry;
+    const { label, icon, visible, onClick } = entry;
+    const element = target => target?.[0] ?? target;
+    return {
+        name: label, icon,
+        condition: typeof visible === "function" ? target => visible(element(target)) : visible,
+        callback: target => onClick(null, element(target))
+    };
+}
+
 export class MonksNavigation extends CONFIG.ui.nav {
     dragEntity;
 
@@ -25,22 +38,21 @@ export class MonksNavigation extends CONFIG.ui.nav {
     };
 
     async _onFirstRender(_context, _options) {
-        game.scenes.apps.push(this);
-
+        if (game.release.generation < 14) {
+            // V13 registers the app and attaches its own scene menu.
+            await super._onFirstRender(_context, _options);
+        } else {
+            game.scenes.apps.push(this);
+            if (game.user.isGM) {
+                this._createContextMenu(this._getContextMenuOptions, ".scene:not(.scene-level)", {
+                    fixed: true, hookName: "getSceneContextOptions", parentClassHooks: false
+                });
+                this._createContextMenu(this._getLevelContextMenuOptions, ".scene.scene-level", {
+                    fixed: true, hookName: "getSceneLevelContextOptions", parentClassHooks: false
+                });
+            }
+        }
         if (!game.user.isGM) return;
-
-        this._createContextMenu(this._getContextMenuOptions, ".scene:not(.scene-level)", {
-            fixed: true,
-            hookName: "getSceneContextOptions",
-            parentClassHooks: false
-        });
-        this._createContextMenu(this._getLevelContextMenuOptions, ".scene.scene-level", {
-            fixed: true,
-            hookName: "getSceneLevelContextOptions",
-            parentClassHooks: false
-        });
-
-        // Set the previous scene to the current viewed scene
         this._createContextMenu(this._getFolderContextMenuOptions, ".folder", {
             fixed: true,
             hookName: "getSceneFolderContextOptions",
@@ -234,7 +246,8 @@ export class MonksNavigation extends CONFIG.ui.nav {
     }
 
     prepareLevels(scene) {
-        const availableLevels = Array.from(scene.availableLevels);
+        if (game.release.generation < 14) return null;
+        const availableLevels = Array.from(scene.availableLevels ?? []);
         if (availableLevels.length < 2) return null;
         const userLevels = this.prepareUserPips(u => u.viewedScene === scene.id ? u.viewedLevel : null);
         return availableLevels.toReversed().map(level => ({
@@ -264,8 +277,9 @@ export class MonksNavigation extends CONFIG.ui.nav {
     _getContextMenuOptions() {
         let contextmenu = super._getContextMenuOptions();
 
-        let toggleNav = contextmenu.find(o => o.label === "SCENE.ToggleNav");
-        if (toggleNav) toggleNav.label = "MonksSceneNavigation.RemoveNav";
+        const key = game.release.generation < 14 ? "name" : "label";
+        const toggleNav = contextmenu.find(o => o[key] === "SCENE.ToggleNav");
+        if (toggleNav) toggleNav[key] = "MonksSceneNavigation.RemoveNav";
 
         contextmenu.push(...[
             {
@@ -292,12 +306,13 @@ export class MonksNavigation extends CONFIG.ui.nav {
                         scene.pullUsers(users);
                 }
             }
-        ]);
+        ].map(menuEntry));
 
         return contextmenu;
     }
 
     _getLevelContextMenuOptions() {
+        if (game.release.generation < 14) return [];
         let contextmenu = [
             {
                 label: "MonksSceneNavigation.PullAllPlayersLevel",
@@ -334,7 +349,7 @@ export class MonksNavigation extends CONFIG.ui.nav {
             }
         ];
 
-        return contextmenu;
+        return contextmenu.map(menuEntry);
     }
     static showPrevious() {
         if (this._lastScene)

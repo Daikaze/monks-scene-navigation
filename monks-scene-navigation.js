@@ -1,6 +1,10 @@
 /* Daikaze fork, modified 2026-12-21. Horizontal scene navigation and V14 fixes. */
 import { registerSettings } from "./settings.js";
-import { MonksNavigation } from "./apps/scene-navigation.js";
+import { MonksNavigation, menuEntry } from "./apps/scene-navigation.js";
+
+function artworkSource(scene) {
+    return game.release.generation < 14 ? scene?.background?.src : scene?.initialLevel?.background?.src;
+}
 export let debugEnabled = 0;
 
 export let debug = (...args) => {
@@ -59,11 +63,12 @@ Hooks.on("init", () => {
     }
 
     let oldContext = CONFIG.ui.scenes.prototype._getEntryContextOptions;
-    CONFIG.ui.scenes.prototype._getEntryContextOptions = function () {
-        let options = oldContext.call(this);
+    CONFIG.ui.scenes.prototype._getEntryContextOptions = function (...args) {
+        let options = oldContext.apply(this, args);
+        const key = game.release.generation < 14 ? "name" : "label";
 
-        let idx = options.findIndex(o => o.label === "SIDEBAR.Edit");
-        if (idx == -1) {
+        let idx = options.findIndex(o => o[key] === "SIDEBAR.Edit");
+        if (idx === -1 && game.release.generation >= 14) {
             var permission = {
                 label: "SIDEBAR.Edit",
                 icon: '<i class="fas fa-edit"></i>',
@@ -78,7 +83,7 @@ Hooks.on("init", () => {
             options.splice(idx + 1, 0, permission);
         }
 
-        idx = options.findIndex(o => o.label === "SIDEBAR.Export");
+        idx = options.findIndex(o => o[key] === "SIDEBAR.Export");
         if (idx != -1) {
             var permission = {
                 label: "OWNERSHIP.Configure",
@@ -96,14 +101,14 @@ Hooks.on("init", () => {
                     }).render(true);
                 }
             };
-            options.splice(idx, 0, permission);
+            if (!options.some(o => o[key] === permission.label)) options.splice(idx, 0, menuEntry(permission));
 
             var view_artwork = {
                 label: "MonksSceneNavigation.ViewArtwork",
                 icon: '<i class="fas fa-image"></i>',
                 visible: li => {
                     const document = this.collection.get(li.dataset.entryId);
-                    return game.user.isGM && !!document?.initialLevel?.background?.src;
+                    return game.user.isGM && !!artworkSource(document);
                 },
                 onClick: (event, li) => {
                     const document = this.collection.get(li.dataset.entryId);
@@ -111,13 +116,13 @@ Hooks.on("init", () => {
                         window: {
                             title: document.name
                         },
-                        src: document.initialLevel.background.src,
+                        src: artworkSource(document),
                         shareable: true,
                         uuid: document.uuid
                     }).render(true);
                 }
             };
-            options.splice(idx, 0, view_artwork);
+            if (!options.some(o => o[key] === view_artwork.label)) options.splice(idx, 0, menuEntry(view_artwork));
         }
     
         return options;

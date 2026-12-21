@@ -1,3 +1,7 @@
+# 14.02.5 - Daikaze fork, 2026-12-21
+
+Support Foundry V13 and V14 in one package, including D&D5e 5.3.3. Use V13 scene menus and background images while retaining V14 scene levels, horizontal folder rows and contrast-aware labels.
+
 # 14.02.4 - Daikaze fork, 2026-12-21
 
 Horizontal tabs now highlight with a thin outline. Labels and icons stay sharp on hover. Light folder backgrounds use black labels and dark backgrounds use white labels.
