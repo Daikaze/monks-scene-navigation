@@ -1,19 +1,18 @@
 {
   "title": "Monk's Scene Navigation",
-  "description": "Re-organize the scene navigation to show scenes on one line, and to respect the folder structure.  As well as adding some quality of life improvments for navigating scenes.",
-  "version": "14.02",
+  "description": "Monk's Scene Navigation for Foundry V14. Choose a horizontal or vertical scene bar with folders, levels and player indicators. Modified by Daikaze.",
+  "version": "14.02.1",
   "authors": [
     {
       "name": "IronMonk",
       "discord": "ironmonk108",
-	  "flags": {
-		  "github": "ironmonk108",
-		  "patreon": "ironmonk",
-		  "ko-fi": "ironmonk108"
-	  }
+      "flags": {
+        "github": "ironmonk108",
+        "patreon": "ironmonk",
+        "ko-fi": "ironmonk108"
+      }
     }
   ],
-  "socket": true,
   "languages": [
     {
       "lang": "en",
@@ -53,10 +52,8 @@
   "styles": [
     "css/monks-scene-navigation.css"
   ],
-  "url": "https://github.com/ironmonk108/monks-scene-navigation",
-  "download": "https://github.com/ironmonk108/monks-scene-navigation/archive/14.02.zip",
-  "manifest": "https://github.com/ironmonk108/monks-scene-navigation/releases/latest/download/module.json",
-  "bugs": "https://github.com/ironmonk108/monks-scene-navigation/issues",
+  "url": "https://github.com/Daikaze/monks-scene-navigation",
+  "bugs": "https://github.com/Daikaze/monks-scene-navigation/issues",
   "id": "monks-scene-navigation",
   "compatibility": {
     "minimum": "14",
@@ -64,5 +61,7 @@
   },
   "flags": {
     "allowBugReporter": true
-  }
+  },
+  "manifest": "https://raw.githubusercontent.com/Daikaze/monks-scene-navigation/main/module.json",
+  "download": "https://github.com/Daikaze/monks-scene-navigation/releases/download/v14.02.1/monks-scene-navigation-14.02.1.zip"
 }

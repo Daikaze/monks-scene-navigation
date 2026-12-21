@@ -1,3 +1,4 @@
+{{! Daikaze fork, modified 2026-12-21. Horizontal scene navigation and V14 fixes. }}
 <nav id="scene-navigation" aria-roledescription="{{localize "SCENE_NAVIGATION.LABEL"}}" data-tooltip-direction="RIGHT">
     {{#if canGoBack}}
     <a id="scene-navigation-previous" class="ui-control" data-action="showPrevious">
@@ -9,6 +10,7 @@
         <i class="fa-solid fa-caret-down" inert></i>
     </a>
     {{/if}}
+    <div class="msn-strip">
     {{#with scenes.viewed}}
     <menu id="scene-navigation-viewed" class="scene-navigation-menu flexcol">
         {{> ".scene" }}
@@ -40,6 +42,7 @@
     </menu>
     <div class="inactive-container{{#if useFolders}} folders{{/if}}">
         {{> "modules/monks-scene-navigation/templates/navigation-menu-partial.hbs" menu-id="scene-navigation-inactive" menu-item=scenes.inactive }}
+    </div>
     </div>
 </nav>
 

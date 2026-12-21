@@ -1,10 +1,7 @@
+/* Daikaze fork, modified 2026-12-21. Horizontal scene navigation and V14 fixes. */
 
-import { MonksSceneNavigation, log, setting, i18n, patchFunc } from '../monks-scene-navigation.js';
+import { setting } from '../monks-scene-navigation.js';
 export class MonksNavigation extends CONFIG.ui.nav {
-    constructor(folder, options = {}) {
-        super(options);
-    }
-
     dragEntity;
 
     dropTarget;
@@ -20,6 +17,7 @@ export class MonksNavigation extends CONFIG.ui.nav {
     static PARTS = {
         scenes: {
             root: true,
+            scrollable: [".msn-strip", ".scene-levels"],
             template: "./modules/monks-scene-navigation/templates/navigation.hbs",
             templates: ["modules/monks-scene-navigation/templates/navigation-menu-partial.hbs"]
         }
@@ -50,6 +48,13 @@ export class MonksNavigation extends CONFIG.ui.nav {
     }
 
     async _onRender(_context, _options) {
+        const bar = this.element;
+        bar.classList.toggle("msn-horizontal", _context.horizontal);
+        bar.classList.toggle("allow-previous", _context.canGoBack);
+        const expanded = this._expanded ?? game.user.getFlag("monks-scene-navigation", "expanded") ?? _context.horizontal;
+        bar.classList.toggle("expanded", expanded);
+        this._unbindLayout?.();
+        this._unbindLayout = _context.horizontal ? bindHorizontalBar(bar, _options) : undefined;
         this.setCollapseTooltip(`SCENE_NAVIGATION.${this.expanded ? "COLLAPSE" : "EXPAND"}`);
 
         // Set the previous tooltip to empty if no scene is active
@@ -58,18 +63,15 @@ export class MonksNavigation extends CONFIG.ui.nav {
             : "MonksSceneNavigation.NoPreviousScene"
         );
 
-        let canGoBack = setting("add-back-button") == "everyone" || (setting("add-back-button") == "true" && game.user.isGM);
-        if (canGoBack)
-            $(this.element).addClass("allow-previous");
-
         if (!game.user.isGM) return;
 
         // Drag and Drop
         new foundry.applications.ux.DragDrop.implementation({
-            dragSelector: ".scene,.folder",
+            dragSelector: ".scene:not(.scene-level),.folder",
             dropSelector: "#scene-navigation-inactive",
             callbacks: {
                 dragstart: this.onDragStart.bind(this),
+                dragend: () => this.clearDrag(),
                 dragover: this.onDragOver.bind(this),
                 drop: this.onDragDrop.bind(this)
             }
@@ -80,9 +82,18 @@ export class MonksNavigation extends CONFIG.ui.nav {
     }
 
     async _prepareContext(_options) {
+        const layout = setting("scene-bar-layout");
+        const horizontal = layout === "horizontal" || (layout === "auto" && game.user.isGM);
         const scenes = this.prepareScenes();
+        // Track the actual viewed document. A level switch is not a scene visit.
+        const viewed = game.scenes.get(scenes.viewed?.id);
+        if (viewed && this._currentScene?.id !== viewed.id) {
+            this._lastScene = this._currentScene;
+            this._currentScene = viewed;
+        }
+        if (this._lastScene && !game.scenes.get(this._lastScene.id)?.visible) this._lastScene = null;
         return {
-            scenes,
+            scenes, horizontal,
             canExpand: scenes.inactive.scenes.length || scenes.inactive.folders.length,
             canGoBack: setting("add-back-button") == "everyone" || (setting("add-back-button") == "true" && game.user.isGM),
             useFolders: setting("navigation-folders") == "everyone" || (setting("navigation-folders") == "gm" && game.user.isGM)
@@ -112,7 +123,7 @@ export class MonksNavigation extends CONFIG.ui.nav {
         
         scenes.active.sort((a, b) => (b.isView - a.isView) || (b.active - a.active) || (a.navOrder - b.navOrder));
         scenes.inactive.scenes.sort((a, b) => a.navOrder - b.navOrder);
-        scenes.inactive.folders.sort((a, b) => a.navOrder - b.navOrder);
+        scenes.inactive.folders.sort((a, b) => a.sort - b.sort);
         
         return scenes;
     }
@@ -169,6 +180,7 @@ export class MonksNavigation extends CONFIG.ui.nav {
             id: folder.id,
             uuid: folder.uuid,
             name: folder.name,
+            sort: folder.sort ?? 0,
             navopen,
             cssClass: [
                 "folder",
@@ -192,7 +204,7 @@ export class MonksNavigation extends CONFIG.ui.nav {
         }
 
         f.scenes.sort((a, b) => a.navOrder - b.navOrder);
-        f.folders.sort((a, b) => a.navOrder - b.navOrder);
+        f.folders.sort((a, b) => a.sort - b.sort);
 
         scenes.viewed = folder_scenes.viewed || scenes.viewed;
         scenes.levels = folder_scenes.levels || scenes.levels;
@@ -220,7 +232,7 @@ export class MonksNavigation extends CONFIG.ui.nav {
             const key = keyFn(u);
             if (!key) return obj;
             obj[key] ||= [];
-            obj[key].push({ name: u.name, letter: u.name[0], color: u.color.multiply(0.5).css, border: u.color });
+            obj[key].push({ self: u.isSelf, name: u.name, letter: u.name[0], color: u.color.multiply(0.5).css, border: u.color });
             return obj;
         }, {});
     }
@@ -236,14 +248,14 @@ export class MonksNavigation extends CONFIG.ui.nav {
         let contextmenu = super._getContextMenuOptions();
 
         let toggleNav = contextmenu.find(o => o.label === "SCENE.ToggleNav");
-        toggleNav.label = "MonksSceneNavigation.RemoveNav";
+        if (toggleNav) toggleNav.label = "MonksSceneNavigation.RemoveNav";
 
         contextmenu.push(...[
             {
                 label: "MonksSceneNavigation.SetViewPosition",
                 icon: '<i class="fas fa-crop-alt"></i>',
                 visible: li => game.user.isGM && game.scenes.get(li.dataset.sceneId)._view,
-                callback: li => {
+                onClick: (event, li) => {
                     let scene = game.scenes.get(li.dataset.sceneId);
                     let x = parseInt(canvas.stage.pivot.x);
                     let y = parseInt(canvas.stage.pivot.y);
@@ -256,7 +268,7 @@ export class MonksNavigation extends CONFIG.ui.nav {
                 label: "MonksSceneNavigation.PullAllPlayers",
                 icon: '<i class="fa-solid fa-diamond-turn-right"></i>',
                 visible: li => game.user.isGM && (game.scenes.get(li.dataset.sceneId)._view || game.scenes.get(li.dataset.sceneId).active),
-                callback: li => {
+                onClick: (event, li) => {
                     let scene = game.scenes.get(li.dataset.sceneId);
                     const users = game.users.filter(u => u.active && u.isGM === false && !u.isSelf);
                     if (users.length !== 0 && scene)
@@ -274,12 +286,11 @@ export class MonksNavigation extends CONFIG.ui.nav {
                 label: "MonksSceneNavigation.PullAllPlayersLevel",
                 icon: '<i class="fa-solid fa-diamond-turn-right"></i>',
                 visible: li => game.user.isGM && (game.scenes.get(li.dataset.sceneId)._view || game.scenes.get(li.dataset.sceneId).active),
-                callback: li => {
+                onClick: (event, li) => {
                     let scene = game.scenes.get(li.dataset.sceneId);
                     const users = game.users.filter(u => u.active && u.isGM === false && !u.isSelf);
                     if (users.length !== 0 && scene) {
-                        scene.pullUsers(users);
-                        MonksSceneNavigation.emit("pullLevel", { sceneId: scene.id, levelId: li.dataset.levelId });
+                        scene.pullUsers(users, { level: li.dataset.levelId });
                     }
                 }
             }
@@ -294,13 +305,13 @@ export class MonksNavigation extends CONFIG.ui.nav {
                 label: "FOLDER.Edit",
                 icon: '<i class="fa-solid fa-pen-to-square"></i>',
                 visible: game.user.isGM,
-                callback: async header => {
+                onClick: async (event, header) => {
                     const li = header.closest(".folder");
                     const folder = await fromUuid(li.dataset.uuid);
                     const { top, left } = li.getBoundingClientRect();
                     return folder.sheet.render({
                         force: true,
-                        position: { top, left: left - FolderConfig.DEFAULT_OPTIONS.position.width - 10 }
+                        position: { top, left: left - (folder.sheet.options.position?.width || 400) - 10 }
                     });
                 }
             }
@@ -308,141 +319,94 @@ export class MonksNavigation extends CONFIG.ui.nav {
 
         return contextmenu;
     }
-    /*
-    _onDragStart(event) {
-        const folderId = event.currentTarget.dataset.folderId;
-        if (folderId) {
-            const folder = game.folders.get(folderId);
-            event.dataTransfer.setData("text/plain", JSON.stringify(folder.toDragData()));
-        } else
-            super._onDragStart(event);
-    }
-
-    async _onDrop(event) {
-        if (!setting('modify-scene-bar'))
-            return super._onDrop(event);
-
-        let dropTarget = ($(event.target).hasClass('scene-list') ? $('.scene:last', event.target).get(0) : event.target.closest(".scene")) || null;
-
-        // Process drop data
-        const data = TextEditor.getDragEventData(event);
-        if (data.type == "Scene") {
-            // Identify the document, the drop target, and the set of siblings
-            const scene = await Scene.implementation.fromDropData(data);
-            const sibling = dropTarget ? game.scenes.get(dropTarget.dataset.sceneId) : null;
-            if (sibling && (sibling.id === scene.id)) return;
-            const siblings = this.scenes.filter(s => s.id !== scene.id && s.folder == scene.folder && s instanceof Scene);
-
-            // Update the navigation sorting for each Scene
-            return scene.sortRelative({
-                target: sibling,
-                siblings: siblings,
-                sortKey: "navOrder"
-            });
-        } else if (data.type == "Folder") {
-            const folder = await Folder.implementation.fromDropData(data);
-            const sibling = dropTarget ? game.folders.get(dropTarget.dataset.folderId) : null;
-            if (sibling && (sibling.id === folder.id)) return;
-            const siblings = game.folders.filter(f => f.id !== folder.id && f.folder == folder.folder && f.type == "Scene");
-
-            // Update the navigation sorting for each Scene
-            return folder.sortRelative({
-                target: sibling,
-                siblings: siblings,
-                sortKey: "sort"
-            });
-        }
-    }
-    */
-
     static showPrevious() {
         if (this._lastScene)
             this._lastScene.view();
     }
 
-    _onClickScene(event) {
-        //delay for a bit just in case we're double clicking
-        let that = this;
-        let clickScene = super._onClickScene;
-        window.setTimeout(function () {
-            if (!that.doubleclick && !canvas.loading)
-                clickScene.call(that, event);
-            delete that.doubleclick;
-        }, 400);
-    }
-
     _onClickScene2(event) {
         if (setting("doubleclick-activate")) {
-            this.doubleclick = true;
             event.preventDefault();
             let sceneId = event.currentTarget.dataset.sceneId;
             game.scenes.get(sceneId).activate();
         }
     }
 
+    clearDrag() {
+        this.dropTarget?.classList.remove("drop-target-before", "drop-target-after");
+        this.dropTarget = this.dragEntity = undefined;
+    }
+
+    dragDocument(target) {
+        if (target?.dataset.sceneId) return game.scenes.get(target.dataset.sceneId);
+        if (target?.dataset.folderId) return game.folders.get(target.dataset.folderId);
+    }
+
     onDragStart(event) {
+        this.clearDrag();
         const target = event.target.closest(".scene,.folder");
-        this.dragEntity = target.dataset.sceneId ? game.scenes.get(target.dataset.sceneId) : game.folders.get(target.dataset.folderId);
+        if (target?.dataset.levelId || !game.user.isGM) return;
+        this.dragEntity = this.dragDocument(target);
+        if (this.dragEntity) event.stopPropagation();
+    }
+
+    validDrop(entity, target) {
+        if (!game.user.isGM || !entity || !target || entity === target) return false;
+        if (entity.collectionName === "folders") {
+            return target.collectionName === "folders" && entity.folder?.id === target.folder?.id;
+        }
+        return entity.collectionName === "scenes" && ["folders", "scenes"].includes(target.collectionName);
     }
 
     onDragOver(event) {
-        const target = event.target.closest(".scene,.folder");
-        if (target === this.dropTarget) return;
-
-        // Remove drop target highlight
-        if (this.dropTarget) this.dropTarget.classList.remove("drop-target-before", "drop-target-after");
-        this.dropTarget = target;
-        let entityId = target?.dataset.sceneId || target?.dataset.folderId;
-        if (!target || (entityId === this.dragEntity.id)) return;
-
-        // Add drop target highlight
-        const entity = target.dataset.sceneId ? game.scenes.get(target.dataset.sceneId) : game.folders.get(target.dataset.folderId);
-        if (target.collectionName != entity?.collectionName) return;
-        const dropClass = this.dragEntity.navOrder < entity.navOrder ? "drop-target-after" : "drop-target-before";
-        target.classList.add(dropClass);
+        if (!this.dragEntity) return;
+        const el = event.target.closest(".scene,.folder");
+        if (el === this.dropTarget) return;
+        this.dropTarget?.classList.remove("drop-target-before", "drop-target-after");
+        this.dropTarget = undefined;
+        const target = this.dragDocument(el);
+        if (!this.validDrop(this.dragEntity, target)) return;
+        this.dropTarget = el;
+        const key = target.collectionName === "folders" ? "sort" : "navOrder";
+        el.classList.add(this.dragEntity[key] < target[key] ? "drop-target-after" : "drop-target-before");
     }
 
     async onDragDrop(event) {
-        if (this.dropTarget) {
-            this.dropTarget.classList.remove("drop-target-before", "drop-target-after");
-            this.dropTarget = undefined;
-        }
-
-        // Retrieve the drag target Scene
         const entity = this.dragEntity;
-        this.dragEntity = undefined;
+        this.clearDrag();
         if (!entity) return;
-
-        // Retrieve the drop target Scene
-        const li = event.target.closest(".scene,.folder");
-        const target = li?.dataset.sceneId ? game.scenes.get(li?.dataset.sceneId) : game.folders.get(li?.dataset.folderId);
-        if (!target || (target === entity) || !["scenes", "folders"].includes(target.collectionName) || !["scenes", "folders"].includes(entity.collectionName)) return;
-
-        // Sort Scenes on navOrder relative to siblings
-        let usingFolder = setting("navigation-folders") == "everyone" || (setting("navigation-folders") == "gm" && game.user.isGM);
-        const siblings = game.scenes.filter(s => s !== entity && (s.folder?.id === (li?.dataset.sceneId ? target.folder?.id : target.id) || !usingFolder));
-        await entity.sortRelative({ sortKey: "navOrder", target, siblings, updateData: { folder: target.collectionName == "folders" ? target.id : target.folder?.id } });
+        const target = this.dragDocument(event.target.closest(".scene,.folder"));
+        if (!this.validDrop(entity, target)) return;
+        if (entity.collectionName === "folders") {
+            const siblings = game.scenes.folders.filter(f => f !== entity && f.folder?.id === target.folder?.id);
+            await entity.sortRelative({ sortKey: "sort", target, siblings });
+            return this.render();
+        }
+        if (target.collectionName === "folders") {
+            if (entity.folder?.id !== target.id) await entity.update({ folder: target.id });
+            return;
+        }
+        const folders = setting("navigation-folders") !== "none";
+        const siblings = game.scenes.filter(s => s !== entity && (!folders || s.folder?.id === target.folder?.id));
+        const updateData = folders ? { folder: target.folder?.id ?? null } : {};
+        await entity.sortRelative({ sortKey: "navOrder", target, siblings, updateData });
     }
 
+
     static toggleFolder(event, target) {
-        let folderId = target.closest(".folder").dataset.folderId;
-
-        let navopen = game.user.getFlag("monks-scene-navigation", "navopen" + folderId) || false;
-        navopen = !navopen;
-
-        if (navopen) {
-            // Collapse all other expanded folders
-            $(target.closest(".folder")).siblings(".folder.expanded").each(function () {
-                MonksNavigation.toggleFolder(event, this);
-            });
+        const folder = target.closest(".folder");
+        if (!folder) return;
+        const open = folder.classList.toggle("expanded");
+        const updates = { ["navopen" + folder.dataset.folderId]: open };
+        if (open) {
+            for (const other of folder.parentElement.querySelectorAll(":scope > .folder.expanded")) {
+                if (other === folder) continue;
+                other.classList.remove("expanded");
+                updates["navopen" + other.dataset.folderId] = false;
+            }
         }
-
-        $(target.closest(".folder")).toggleClass("expanded", navopen);
-
-        let updates = {};
-        updates["navopen" + folderId] = navopen;
-
-        game.user.update({ flags: { 'monks-scene-navigation': updates } });
+        folder.closest("#scene-navigation")?._msnPlace?.();
+        return game.user.update({ flags: { "monks-scene-navigation": updates } });
     }
 
     setCollapseTooltip(tooltip) {
@@ -452,12 +416,78 @@ export class MonksNavigation extends CONFIG.ui.nav {
         button.setAttribute("aria-label", game.i18n.localize(tooltip));
     }
 
+    async _onClose(...args) {
+        this._unbindLayout?.();
+        return super._onClose(...args);
+    }
+
     toggleExpanded(expanded) {
         expanded ??= !this.expanded;
+        this._expanded = expanded;
         this.element.classList.toggle("expanded", expanded);
+        this.element._msnPlace?.();
         this.setCollapseTooltip(`SCENE_NAVIGATION.${expanded ? "COLLAPSE" : "EXPAND"}`);
         Hooks.callAll("collapseSceneNavigation", this, !expanded);
 
         game.user.setFlag("monks-scene-navigation", "expanded", expanded);
     }
+}
+
+// The bar stays in Foundry's scaled UI column. Size it to the gap before the
+// sidebar and keep dropdowns outside the scroll strip's clipping rectangle.
+export function bindHorizontalBar(bar, options = {}) {
+    const strip = bar.querySelector(".msn-strip");
+    const right = document.querySelector("#ui-right");
+    const sidebar = document.querySelector("#sidebar");
+    const controller = new AbortController();
+    const signal = controller.signal;
+    let frame;
+    function place() {
+        if (!bar.isConnected) return;
+        const bounds = bar.getBoundingClientRect();
+        const scale = bar.offsetWidth ? bounds.width / bar.offsetWidth : 1;
+        if (!scale) return;
+        const edge = sidebar?.getBoundingClientRect();
+        const free = edge?.width && edge.left > bounds.left ? Math.min(edge.left, innerWidth) : innerWidth;
+        const width = Math.max(100, Math.floor((free - bounds.left) / scale) - 16);
+        bar.style.setProperty("--msn-width", width + "px");
+        const track = strip.getBoundingClientRect();
+        for (const folder of strip.querySelectorAll("#scene-navigation-inactive > .folder.expanded")) {
+            const box = folder.getBoundingClientRect();
+            const menu = folder.querySelector(":scope > menu");
+            if (!menu) continue;
+            const clipped = box.right <= track.left || box.left >= track.right;
+            menu.style.visibility = clipped || !bar.classList.contains("expanded") ? "hidden" : "";
+            const offset = (box.left - bounds.left) / scale;
+            menu.style.left = Math.max(0, Math.min(offset, width - menu.offsetWidth)) + "px";
+            menu.style.maxHeight = Math.max(60, (innerHeight - track.bottom) / scale - 36) + "px";
+        }
+    }
+    function schedule() {
+        if (!frame) frame = requestAnimationFrame(() => { frame = null; place(); });
+    }
+    bar._msnPlace = schedule;
+    const observer = new ResizeObserver(schedule);
+    for (const node of [bar, right, sidebar, bar.parentElement]) if (node) observer.observe(node);
+    window.addEventListener("resize", schedule, { signal });
+    strip.addEventListener("scroll", schedule, { signal, passive: true });
+    strip.addEventListener("wheel", event => {
+        if (event.ctrlKey || event.target.closest(".folder > menu") || !event.deltaY ||
+            Math.abs(event.deltaX) >= Math.abs(event.deltaY) || strip.scrollWidth <= strip.clientWidth) return;
+        event.preventDefault();
+        event.stopPropagation();
+        strip.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 24 : event.deltaMode === 2 ? strip.clientWidth : 1);
+    }, { signal, passive: false });
+    place();
+    if (options.scrollToActiveLevel) {
+        strip.querySelector(".scene-level.active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    schedule();
+    return () => {
+        controller.abort();
+        observer.disconnect();
+        if (frame) cancelAnimationFrame(frame);
+        delete bar._msnPlace;
+        bar.style.removeProperty("--msn-width");
+    };
 }

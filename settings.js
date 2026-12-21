@@ -1,3 +1,4 @@
+/* Daikaze fork, modified 2026-12-21. Horizontal scene navigation and V14 fixes. */
 export const registerSettings = function () {
 	// Register any custom module settings here
 	let modulename = "monks-scene-navigation";
@@ -56,7 +57,23 @@ export const registerSettings = function () {
 		type: Boolean,
 		requiresReload: true
 	});
-	game.settings.register(modulename, "add-back-button", {
+	game.settings.register(modulename, "scene-bar-layout", {
+        name: "MonksSceneNavigation.layout.name",
+        hint: "MonksSceneNavigation.layout.hint",
+        scope: "user",
+        config: true,
+        type: String,
+        choices: {
+            auto: "MonksSceneNavigation.layout.auto",
+            horizontal: "MonksSceneNavigation.layout.horizontal",
+            vertical: "MonksSceneNavigation.layout.vertical"
+        },
+        default: "auto",
+        onChange: () => {
+            if (game.ready && game.settings.get(modulename, "modify-scene-bar")) ui.nav.render();
+        }
+    });
+    game.settings.register(modulename, "add-back-button", {
 		name: game.i18n.localize("MonksSceneNavigation.add-back-button.name"),
 		hint: game.i18n.localize("MonksSceneNavigation.add-back-button.hint"),
 		scope: "world",

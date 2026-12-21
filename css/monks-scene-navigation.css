@@ -1,4 +1,5 @@
-﻿#navigation {
+/* Daikaze fork, modified 2026-12-21. Horizontal scene navigation and V14 fixes. */
+#navigation {
     z-index: 30;
 }
 
@@ -350,7 +351,7 @@
     text-align: center;
 }
 
-#scene-navigation menu#scene-navigation-levels {
+#scene-navigation.monks-navigation:not(.msn-horizontal) menu#scene-navigation-levels {
     position: absolute;
     left: 205px;
     flex-direction: row-reverse;
@@ -366,29 +367,170 @@
     align-content: flex-start;
 }
 
-#scene-navigation menu#scene-navigation-levels li.level-row {
+#scene-navigation.monks-navigation:not(.msn-horizontal) menu#scene-navigation-levels li.level-row {
     padding-left: 0px;
 }
 
-#scene-navigation menu#scene-navigation-levels li.level-row > div {
+#scene-navigation.monks-navigation:not(.msn-horizontal) menu#scene-navigation-levels li.level-row > div {
     border-radius: 2px;
     width: unset;
 }
 
-#scene-navigation menu#scene-navigation-levels li.level-row:first-child > div {
+#scene-navigation.monks-navigation:not(.msn-horizontal) menu#scene-navigation-levels li.level-row:first-child > div {
     border-top-right-radius: 4px;
     border-bottom-right-radius: 4px;
 }
 
-#scene-navigation menu#scene-navigation-levels li.level-row:last-child > div {
+#scene-navigation.monks-navigation:not(.msn-horizontal) menu#scene-navigation-levels li.level-row:last-child > div {
     border-top-left-radius: 4px;
     border-bottom-left-radius: 4px;
 }
 
-#scene-navigation #scene-navigation-active {
+#scene-navigation.monks-navigation #scene-navigation-active {
     gap: 0.15rem;
 }
 
-#scene-navigation #scene-navigation-active.scene-navigation-menu .scene-players {
+#scene-navigation.monks-navigation #scene-navigation-active.scene-navigation-menu .scene-players {
     bottom: -2px;
 }
+
+/* V14. Keep the vertical layout's original flex children. */
+#scene-navigation.monks-navigation .msn-strip { display: contents; }
+#scene-navigation.monks-navigation.msn-horizontal {
+    position: relative;
+    flex: none;
+    flex-flow: row nowrap;
+    align-items: flex-start;
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+    width: var(--msn-width, 200px);
+    min-width: 0;
+    height: auto;
+    max-height: none;
+    pointer-events: none;
+    overflow: visible;
+}
+#scene-navigation.msn-horizontal :is(#scene-navigation-previous, #scene-navigation-expand) {
+    position: static;
+    flex: 0 0 26px;
+    height: var(--control-size, 32px);
+    line-height: var(--control-size, 32px);
+    cursor: pointer;
+}
+#scene-navigation.msn-horizontal .msn-strip {
+    display: flex;
+    flex: 0 1 auto;
+    flex-flow: row nowrap;
+    align-items: flex-start;
+    min-width: 0;
+    overflow: auto hidden;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+    padding: 0 0 7px;
+    gap: 5px;
+    pointer-events: auto;
+}
+#scene-navigation.msn-horizontal .msn-strip:empty,
+#scene-navigation.msn-horizontal .msn-strip > menu:empty,
+#scene-navigation.msn-horizontal:not(.expanded) .msn-strip .inactive-container { display: none; }
+#scene-navigation.msn-horizontal .msn-strip > menu,
+#scene-navigation.msn-horizontal .msn-strip .inactive-container,
+#scene-navigation.msn-horizontal .msn-strip .inactive-container #scene-navigation-inactive {
+    position: static;
+    display: flex;
+    overflow: visible;
+    flex: none;
+    flex-flow: row nowrap;
+    align-items: flex-start;
+    padding: 0;
+    margin: 0;
+    gap: 5px;
+    background: none;
+    height: auto;
+    max-height: none;
+    width: auto;
+}
+#scene-navigation.msn-horizontal .msn-strip menu#scene-navigation-levels {
+    flex-direction: row-reverse;
+    max-width: none;
+    min-width: 0;
+    scrollbar-gutter: auto;
+    scroll-snap-type: none;
+}
+#scene-navigation.msn-horizontal .msn-strip #scene-navigation-active { gap: 5px; }
+#scene-navigation.msn-horizontal .msn-strip .scene-navigation-menu :is(.scene, .folder) {
+    flex: none;
+    width: max-content;
+    min-width: 62px;
+    max-width: min(212px, 30vw);
+    box-sizing: border-box;
+    height: var(--control-size, 32px);
+    padding: 0 22px 0 10px;
+    line-height: var(--control-size, 32px);
+    white-space: nowrap;
+    border-radius: 4px;
+    pointer-events: auto;
+}
+#scene-navigation.msn-horizontal .scene-navigation-menu .scene-name {
+    min-width: 0;
+    display: block;
+    text-align: left;
+}
+#scene-navigation.msn-horizontal .msn-strip .scene.view { border-color: var(--color-border-highlight, #ee9b40); }
+#scene-navigation.msn-horizontal .msn-strip .scene-level.active { box-shadow: inset 0 -2px var(--color-border-highlight, #ee9b40); }
+#scene-navigation.msn-horizontal .msn-strip .level-row { flex: none; padding: 0; }
+#scene-navigation.msn-horizontal .msn-strip .scene-players { bottom: -6px; }
+#scene-navigation.msn-horizontal .msn-strip .scene-navigation-menu .folder {
+    position: static;
+    padding: 0 10px;
+    overflow: visible;
+}
+#scene-navigation.msn-horizontal .msn-strip .folder::before,
+#scene-navigation.msn-horizontal .msn-strip .folder::after { display: none; }
+#scene-navigation.msn-horizontal .folder > .folder-name::before {
+    content: "\f07b";
+    font: 900 11px var(--font-awesome);
+    margin-right: 7px;
+}
+#scene-navigation.msn-horizontal .folder.expanded > .folder-name::before { content: "\f07c"; }
+#scene-navigation.msn-horizontal .msn-strip #scene-navigation-inactive > .folder > menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: min(226px, var(--msn-width, 200px));
+    max-height: 65vh;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    flex-flow: column nowrap;
+    gap: 3px;
+    background: var(--color-cool-5, #171820);
+    border: 1px solid var(--color-cool-3, #454655);
+    border-radius: 5px;
+    padding: 4px;
+    z-index: 1;
+    box-shadow: 0 4px 12px #0007;
+    pointer-events: auto;
+}
+#scene-navigation.msn-horizontal .msn-strip #scene-navigation-inactive .folder > menu :is(.folder,.scene) {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    text-align: left;
+}
+#scene-navigation.msn-horizontal .msn-strip #scene-navigation-inactive .folder .folder.expanded {
+    height: auto;
+    padding-right: 2px;
+}
+#scene-navigation.msn-horizontal .msn-strip #scene-navigation-inactive .folder .folder > menu {
+    position: static;
+    width: 100%;
+    padding: 0 0 3px 4px;
+    flex-flow: column nowrap;
+    gap: 3px;
+    background: none;
+}
+#scene-navigation.msn-horizontal .msn-strip .drop-target-before { box-shadow: inset 3px 0 var(--color-border-highlight); }
+#scene-navigation.msn-horizontal .msn-strip .drop-target-after { box-shadow: inset -3px 0 var(--color-border-highlight); }
+#scene-navigation.msn-horizontal .msn-strip .scene:is(.drop-target-before,.drop-target-after)::before { display:none; }

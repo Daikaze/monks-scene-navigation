@@ -1,4 +1,5 @@
-﻿import { registerSettings } from "./settings.js";
+/* Daikaze fork, modified 2026-12-21. Horizontal scene navigation and V14 fixes. */
+import { registerSettings } from "./settings.js";
 import { MonksNavigation } from "./apps/scene-navigation.js";
 export let debugEnabled = 0;
 
@@ -36,38 +37,18 @@ export let patchFunc = (prop, func, type = "WRAPPER") => {
     }
 }
 
-export class MonksSceneNavigation {
-    static emit(action, args = {}) {
-        args.action = action;
-        args.senderId = game.user.id;
-        game.socket.emit(MonksSceneNavigation.SOCKET, args, (resp) => { });
-    }
-
-    static onMessage(data) {
-        MonksSceneNavigation[data.action].call(MonksSceneNavigation, data);
-    }
-
-    static pullLevel(data) {
-        if (data.sceneId == canvas.scene.id) {
-            canvas.scene.view({ level: data.levelId });
-        }
-    }
-}
-
 Hooks.on("init", () => {
     log('Initializing Monks Scene Navigation');
     registerSettings();
 
-    MonksSceneNavigation.SOCKET = "module.monks-scene-navigation";
-
-    CONFIG.ui.nav = MonksNavigation;
-
-    patchFunc("Scene.prototype.activate", function (wrapped, ...args) {
-        if (setting("minimize-activate")) {
-            ui.nav.toggleExpanded();
-        }
-        return wrapped(...args);
-    });
+    if (setting("modify-scene-bar")) {
+        CONFIG.ui.nav = MonksNavigation;
+        patchFunc("Scene.prototype.activate", async function (wrapped, ...args) {
+            const result = await wrapped(...args);
+            if (setting("minimize-activate") && ui.nav.expanded) ui.nav.toggleExpanded(false);
+            return result;
+        });
+    }
 
     CONFIG.ui.scenes.prototype._toggleNavigation = function (event) {
         event.preventDefault();
@@ -87,7 +68,7 @@ Hooks.on("init", () => {
                 label: "SIDEBAR.Edit",
                 icon: '<i class="fas fa-edit"></i>',
                 visible: () => game.user.isGM,
-                callback: async (li) => {
+                onClick: async (event, li) => {
                     const { entryId } = li.closest("[data-entry-id]").dataset;
                     const document = this.collection.get(entryId) ?? await this.collection.getDocument(entryId);
                     document.sheet.render(true);
@@ -103,7 +84,7 @@ Hooks.on("init", () => {
                 label: "OWNERSHIP.Configure",
                 icon: '<i class="fas fa-lock"></i>',
                 visible: () => game.user.isGM,
-                callback: li => {
+                onClick: (event, li) => {
                     const document = this.collection.get(li.dataset.entryId);
                     let cls = foundry.applications.apps.DocumentOwnershipConfig;
                     new cls({
@@ -122,9 +103,9 @@ Hooks.on("init", () => {
                 icon: '<i class="fas fa-image"></i>',
                 visible: li => {
                     const document = this.collection.get(li.dataset.entryId);
-                    return document.initialLevel.background.src && game.user.isGM;
+                    return game.user.isGM && !!document?.initialLevel?.background?.src;
                 },
-                callback: li => {
+                onClick: (event, li) => {
                     const document = this.collection.get(li.dataset.entryId);
                     new foundry.applications.apps.ImagePopout({
                         window: {
@@ -146,7 +127,7 @@ Hooks.on("init", () => {
         let clickDocumentName = function (wrapped, ...args) {
             let event = args[0];
             event.preventDefault();
-            const document = this.collection.get(event.target.closest(".scene").dataset.entryId);
+            const document = this.collection.get(event.target.closest(".scene")?.dataset.entryId);
             if (document instanceof Scene)
                 document.view();
             else
@@ -156,30 +137,7 @@ Hooks.on("init", () => {
         patchFunc("CONFIG.ui.scenes.prototype._onClickEntry", clickDocumentName, "MIXED");
     }
 
-    let sceneView = function (wrapped, ...args) {
-        ui.nav._lastScene = ui.nav._currentScene;
-        ui.nav._currentScene = this;
-        return wrapped(...args);
-    };
-
-    if (game.modules.get("lib-wrapper")?.active) {
-        libWrapper.register("monks-scene-navigation", "Scene.prototype.view", sceneView, "MIXED");
-    } else {
-        const oldSceneView = Scene.prototype.view;
-        Scene.prototype.view = function () {
-            return sceneView.call(this, oldSceneView.bind(this), ...arguments);
-        }
-    }
 });
-
-Hooks.on("ready", () => {
-    game.socket.on(MonksSceneNavigation.SOCKET, MonksSceneNavigation.onMessage);
-
-    if (setting("minimize-activate")) {
-        let expanded = game.user.getFlag("monks-scene-navigation", "expanded") || false;
-        ui.nav.toggleExpanded(expanded);
-    }
-})
 
 Hooks.on("renderPermissionControl", (app, html, options) => {
     if (app.object instanceof Scene) {
@@ -200,7 +158,7 @@ Hooks.on("renderSceneDirectory", (app, html, options) => {
     if (setting("scene-indicator")) {
         $('li.scene', html).each(function () {
             let id = this.dataset.entryId;
-            let scene = game.scenes.contents.find(s => { return s.id == id });
+            let scene = game.scenes.get(id);
             if (scene != undefined) {
                 //show active, if players can navigate
                 $(this).toggleClass('navigate', scene.navigation);
@@ -248,7 +206,7 @@ Hooks.on("renderSceneDirectory", (app, html, options) => {
 });
 
 Hooks.on("updateCombat", async function (combat, delta) {
-    if (setting("minimize-combat")) {
+    if (setting("modify-scene-bar") && setting("minimize-combat")) {
         if ((combat && (delta.round === 1 && combat.turn === 0 && combat.started === true))) {
             if (ui.nav.expanded) {
                 if (!setting("restore")) {
@@ -262,11 +220,11 @@ Hooks.on("updateCombat", async function (combat, delta) {
 });
 
 Hooks.on("deleteCombat", function (combat) {
-    if (setting("minimize-combat")) {
+    if (setting("modify-scene-bar") && setting("minimize-combat")) {
         //check to make sure there are no longer any active combats
         if (game.combats.active == undefined) {
-            if (setting("restore") && !ui.nav.expanded) {
-                ui.nav.toggleExpanded();
+            if (setting("restore")) {
+                if (!ui.nav.expanded) ui.nav.toggleExpanded(true);
                 game.settings.set("monks-scene-navigation", "restore", false);
             }
         }

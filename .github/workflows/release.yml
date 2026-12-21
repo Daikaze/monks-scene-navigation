@@ -1,0 +1,50 @@
+name: Publish Scene Navigation
+on:
+  push:
+    branches: [main]
+    paths: [module.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'Daikaze/monks-scene-navigation' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate module and build Foundry ZIP
+        run: |
+          set -euo pipefail
+          node --input-type=module --check < monks-scene-navigation.js
+          node --input-type=module --check < settings.js
+          node --input-type=module --check < apps/scene-navigation.js
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          m = json.loads(Path('module.json').read_text())
+          v = m['version']
+          assert re.fullmatch(r'14\.\d+\.\d+', v)
+          assert m['id'] == 'monks-scene-navigation'
+          assert m['compatibility']['minimum'] == '14'
+          assert m['manifest'] == 'https://raw.githubusercontent.com/Daikaze/monks-scene-navigation/main/module.json'
+          assert m['download'] == f'https://github.com/Daikaze/monks-scene-navigation/releases/download/v{v}/monks-scene-navigation-{v}.zip'
+          for name in m['esmodules'] + m['styles']:
+              assert Path(name).is_file()
+          for language in m['languages']:
+              json.loads(Path(language['path']).read_text(encoding='utf-8-sig'))
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              print('VERSION=' + v, file=env)
+          PY
+          zip -qr "monks-scene-navigation-$(jq -r .version module.json).zip" module.json monks-scene-navigation.js settings.js apps css lang templates README.md CHANGELOG.md LICENSE
+          unzip -t monks-scene-navigation-*.zip
+      - name: Create versioned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "v$VERSION" >/dev/null 2>&1; then exit 0; fi
+          gh release create "v$VERSION" "monks-scene-navigation-$VERSION.zip" module.json \
+            --target "$GITHUB_SHA" --title "Monk's Scene Navigation $VERSION" \
+            --notes "$(head -n 3 CHANGELOG.md)" --latest
