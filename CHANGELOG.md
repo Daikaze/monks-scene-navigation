@@ -1,3 +1,7 @@
+# 14.02.3 - Daikaze fork, 2026-12-21
+
+Horizontal navigation now puts loose scenes before folders. Each open folder has a full-width row with a fixed folder label. Click the label to close the row. The viewed scene and its player markers stay in place without a second copy in the top bar. Vertical navigation is unchanged.
+
 # 14.02.2 — Daikaze fork, 2026-12-21
 
 Horizontal mode now opens each folder and subfolder in its own scrollable row. Vertical menus are unchanged.

@@ -396,12 +396,17 @@
 
 /* V14. Keep the vertical layout's original flex children. */
 #scene-navigation.monks-navigation .msn-strip { display: contents; }
+/* Compact two-tier navigation. Keep both tracks on the same tab grid. */
 #scene-navigation.monks-navigation.msn-horizontal {
+    --msn-height: 30px;
+    --msn-violet: #503570;
+    --msn-edge: #70538d;
+    --msn-tab: clamp(110px, calc((var(--msn-width, 900px) - var(--msn-row-inset, 0px) - 8px) / var(--msn-count, 8) - 3px), 148px);
     position: relative;
     flex: none;
     flex-flow: row nowrap;
     align-items: flex-start;
-    gap: 5px;
+    gap: 6px;
     margin: 0;
     padding: 0;
     width: var(--msn-width, 200px);
@@ -411,32 +416,42 @@
     pointer-events: none;
     overflow: visible;
 }
-#scene-navigation.msn-horizontal :is(#scene-navigation-previous, #scene-navigation-expand) {
+#scene-navigation.monks-navigation.msn-horizontal :is(#scene-navigation-previous, #scene-navigation-expand) {
     position: static;
-    flex: 0 0 26px;
-    height: var(--control-size, 32px);
-    line-height: var(--control-size, 32px);
+    flex: 0 0 28px;
+    width: 28px;
+    height: var(--msn-height);
+    line-height: var(--msn-height);
+    padding: 0;
     cursor: pointer;
-}
-#scene-navigation.msn-horizontal .msn-strip {
-    display: flex;
-    flex: 0 1 auto;
-    flex-flow: row nowrap;
-    align-items: flex-start;
-    min-width: 0;
-    overflow: auto hidden;
-    scrollbar-width: thin;
-    overscroll-behavior: contain;
-    padding: 0 0 7px;
-    gap: 5px;
     pointer-events: auto;
 }
-#scene-navigation.msn-horizontal .msn-strip:empty,
-#scene-navigation.msn-horizontal .msn-strip > menu:empty,
-#scene-navigation.msn-horizontal:not(.expanded) .msn-strip .inactive-container { display: none; }
-#scene-navigation.msn-horizontal .msn-strip > menu,
-#scene-navigation.msn-horizontal .msn-strip .inactive-container,
-#scene-navigation.msn-horizontal .msn-strip .inactive-container #scene-navigation-inactive {
+#scene-navigation.monks-navigation.msn-horizontal :is(.msn-strip,.msn-folder-row) {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 3px;
+    margin: 0;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: auto hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #9272b3 #18131b;
+    pointer-events: auto;
+    border-radius: 4px;
+    border: 1px solid var(--msn-edge);
+    background: rgba(15, 12, 21, .71);
+    box-shadow: 0 1px 3px #0006;
+    padding: 1px 2px 7px;
+}
+#scene-navigation.monks-navigation.msn-horizontal .msn-strip { flex: 1 1 auto; }
+#scene-navigation.monks-navigation.msn-horizontal:not(.expanded) .msn-strip { flex: 0 1 auto; }
+#scene-navigation.monks-navigation.msn-horizontal .msn-strip > menu,
+#scene-navigation.monks-navigation.msn-horizontal .msn-strip .inactive-container,
+#scene-navigation.monks-navigation.msn-horizontal .msn-strip .inactive-container #scene-navigation-inactive {
     position: static;
     display: flex;
     overflow: visible;
@@ -445,103 +460,151 @@
     align-items: flex-start;
     padding: 0;
     margin: 0;
-    gap: 5px;
+    gap: 3px;
     background: none;
     height: auto;
     max-height: none;
     width: auto;
 }
-#scene-navigation.msn-horizontal .msn-strip menu#scene-navigation-levels {
+#scene-navigation.monks-navigation.msn-horizontal .msn-strip menu#scene-navigation-levels {
     flex-direction: row-reverse;
     max-width: none;
     min-width: 0;
     scrollbar-gutter: auto;
     scroll-snap-type: none;
 }
-#scene-navigation.msn-horizontal .msn-strip #scene-navigation-active { gap: 5px; }
-#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .scene-navigation-menu :is(.scene, .folder) {
-    flex: none;
-    width: max-content;
-    min-width: 62px;
-    max-width: min(212px, 30vw);
-    box-sizing: border-box;
-    height: var(--control-size, 32px);
-    padding: 0 22px 0 10px;
-    line-height: var(--control-size, 32px);
-    white-space: nowrap;
-    border-radius: 4px;
-    pointer-events: auto;
+#scene-navigation.monks-navigation.msn-horizontal .msn-strip > menu:not(:has(> :not([hidden]))),
+#scene-navigation.monks-navigation.msn-horizontal .msn-strip .inactive-container:not(:has(.scene,.folder)),
+#scene-navigation.monks-navigation.msn-horizontal:not(.expanded) .msn-strip .inactive-container,
+#scene-navigation.monks-navigation.msn-horizontal:not(.expanded) .msn-folder-rows,
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu[hidden],
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu .scene[hidden] {
+    display: none;
 }
-#scene-navigation.msn-horizontal .scene-navigation-menu .scene-name {
-    min-width: 0;
-    display: block;
-    text-align: left;
-}
-#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .scene.view { border-color: var(--color-border-highlight, #ee9b40); }
-#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .scene-level.active { box-shadow: inset 0 -2px var(--color-border-highlight, #ee9b40); }
-#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .level-row { flex: none; padding: 0; }
-#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .scene-players { bottom: -6px; }
-#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .scene-navigation-menu .folder {
-    position: static;
-    padding: 0 10px;
-    overflow: visible;
-}
-#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .folder::before,
-#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .folder::after { display: none; }
-#scene-navigation.msn-horizontal .folder > .folder-name::before {
-    content: "\f07b";
-    font: 900 11px var(--font-awesome);
-    margin-right: 7px;
-}
-#scene-navigation.msn-horizontal .folder.expanded > .folder-name::before { content: "\f07c"; }
-/* Every expanded folder gets one independent row below its parent. */
 #scene-navigation.msn-horizontal .msn-folder-rows {
     position: absolute;
-    top: 100%;
+    top: calc(100% - 1px);
     left: var(--msn-row-inset, 0px);
     right: 0;
     display: flex;
     flex-flow: column nowrap;
-    align-items: flex-start;
-    gap: 5px;
+    align-items: stretch;
+    gap: 1px;
     pointer-events: none;
 }
-#scene-navigation.msn-horizontal:not(.expanded) .msn-folder-rows,
-#scene-navigation.msn-horizontal .msn-folder-row[hidden] {
-    display: none;
-}
-#scene-navigation.msn-horizontal .msn-folder-row:not([hidden]) {
-    display: flex;
-    flex-flow: row nowrap;
+#scene-navigation.monks-navigation.msn-horizontal .msn-folder-row:not([hidden]) {
     flex: none;
+    width: 100%;
+    padding-top: 2px;
+    scroll-padding-inline-start: calc(var(--msn-tab) + 6px);
+}
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu :is(.scene, .folder),
+#scene-navigation.monks-navigation.msn-horizontal .msn-folder-label {
+    position: relative;
+    display: flex;
     align-items: center;
     justify-content: flex-start;
-    width: max-content;
+    flex: 0 0 var(--msn-tab);
+    width: var(--msn-tab);
     min-width: 0;
-    max-width: 100%;
+    max-width: none;
+    height: var(--msn-height);
     box-sizing: border-box;
-    overflow: auto hidden;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    padding: 3px;
-    margin: 0;
-    gap: 5px;
+    padding: 0 7px;
+    line-height: 1.15;
+    white-space: nowrap;
+    font: 600 var(--font-size-12, 12px)/1.15 var(--font-primary, sans-serif);
+    text-align: left;
+    color: #f7f4fc;
+    text-shadow: 0 1px 2px #000;
+    background: linear-gradient(180deg, #1d0d34f5, #0d041ef5);
+    border: 1px solid var(--msn-violet);
+    border-radius: 3px;
+    box-shadow: inset 0 1px 0 #ffffff0b;
     pointer-events: auto;
-    border-radius: 6px;
-    border-inline-start: 2px solid var(--color-border-highlight, #ee9b40);
-    background-color: var(--color-cool-5-75, #171820d9);
-    box-shadow: 0 2px 6px #0005;
 }
-#scene-navigation.msn-horizontal .scene-navigation-menu .folder.expanded {
-    border-color: var(--color-border-highlight, #ee9b40);
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu .folder {
+    background: #0c0b10ef;
+    border-color: #382745;
 }
-#scene-navigation.msn-horizontal .scene-navigation-menu .folder.expanded::after {
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu :is(.folder-name,.scene-name,.ellipsis) {
+    display: block;
+    min-width: 0;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu .folder::before,
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu .folder.expanded::after,
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu .scene::after {
     display: none;
 }
-#scene-navigation.msn-horizontal .scene-navigation-menu .folder .folder-name {
-    text-align: left;
+#scene-navigation.msn-horizontal .folder > .folder-name::before {
+    content: "\f07b";
+    font: 900 11px var(--font-awesome);
+    margin-right: 5px;
 }
+#scene-navigation.msn-horizontal .folder.expanded > .folder-name::before { content: "\f07c"; }
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu .folder.expanded {
+    background-color: #2a2432;
+    border: 1px solid var(--msn-edge);
+    box-shadow: 0 8px 0 -1px #2a2432, 0 8px 0 var(--msn-edge);
+    border-bottom-color: #2a2432;
+    border-radius: 3px 3px 0 0;
+}
+#scene-navigation.monks-navigation.msn-horizontal .msn-folder-label {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    padding: 0;
+    background: #2a2432;
+    border: none;
+    box-shadow: -3px 0 #2a2432, 3px 0 #2a2432;
+}
+#scene-navigation.msn-horizontal .msn-folder-label > button.msn-close-folder {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    margin: 0;
+    gap: 5px;
+    padding: 0 7px;
+    font: inherit;
+    color: inherit;
+    text-shadow: inherit;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+#scene-navigation.msn-horizontal .msn-close-folder i { margin: 0; font-size: 11px; }
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu :is(.scene,.folder,.msn-close-folder):hover {
+    filter: brightness(1.35);
+    border-color: #b498d5;
+}
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu .scene.active { border-color: #df8043; }
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu .scene.view {
+    background: #302833fa;
+    border-color: #ff6d31;
+    box-shadow: inset 0 0 0 1px #eb561580, 0 0 4px #f7552099;
+}
+#scene-navigation.msn-horizontal .scene-navigation-menu .scene-level.active { box-shadow: inset 0 -2px #ff7937; }
+#scene-navigation.msn-horizontal .scene-navigation-menu .level-row { flex: none; padding: 0; }
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu .scene-players {
+    bottom: -7px;
+    z-index: 1;
+    gap: 1px;
+    pointer-events: none;
+}
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu .scene-player {
+    width: 11px;
+    height: 11px;
+    line-height: 9px;
+    flex: none;
+}
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu :is(.scene,.folder).drop-target-before { box-shadow: inset 3px 0 #ffa05c; }
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu :is(.scene,.folder).drop-target-after { box-shadow: inset -3px 0 #ffa05c; }
+#scene-navigation.msn-horizontal .scene-navigation-menu .scene:is(.drop-target-before,.drop-target-after)::before { display:none; }
 
-#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .drop-target-before { box-shadow: inset 3px 0 var(--color-border-highlight); }
-#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .drop-target-after { box-shadow: inset -3px 0 var(--color-border-highlight); }
-#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .scene:is(.drop-target-before,.drop-target-after)::before { display:none; }

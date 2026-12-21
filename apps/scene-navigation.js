@@ -10,7 +10,8 @@ export class MonksNavigation extends CONFIG.ui.nav {
         classes: ["monks-navigation"],
         actions: {
             showPrevious: MonksNavigation.showPrevious,
-            toggleFolder: MonksNavigation.toggleFolder
+            toggleFolder: MonksNavigation.toggleFolder,
+            closeFolder: MonksNavigation.closeFolder
         }
     };
 
@@ -105,7 +106,7 @@ export class MonksNavigation extends CONFIG.ui.nav {
         return {
             scenes, horizontal, folderRows,
             canExpand: scenes.inactive.scenes.length || scenes.inactive.folders.length,
-            canGoBack: setting("add-back-button") == "everyone" || (setting("add-back-button") == "true" && game.user.isGM),
+            canGoBack: (!horizontal || !!this._lastScene) && (setting("add-back-button") == "everyone" || (setting("add-back-button") == "true" && game.user.isGM)),
             useFolders: setting("navigation-folders") == "everyone" || (setting("navigation-folders") == "gm" && game.user.isGM)
         };
     }
@@ -403,6 +404,14 @@ export class MonksNavigation extends CONFIG.ui.nav {
     }
 
 
+    static closeFolder(event, target) {
+        const row = target.closest(".msn-folder-row");
+        if (!row) return;
+        const folder = Array.from(this.element.querySelectorAll(".folder.expanded"))
+            .find(item => item.dataset.folderId === row.dataset.parentFolder);
+        if (folder) return MonksNavigation.toggleFolder(event, folder);
+    }
+
     static toggleFolder(event, target) {
         const folder = target.closest(".folder");
         if (!folder) return;
@@ -459,6 +468,26 @@ export function bindHorizontalBar(bar, options = {}, scrollByFolder = new Map())
     let frame;
     let visible = new Set();
 
+    // The pinned scenes are shortcuts only when their regular tabs are out of sight.
+    const pinned = Array.from(strip.querySelectorAll("#scene-navigation-viewed > .scene, #scene-navigation-active > .scene"));
+    const levels = strip.querySelectorAll(".scene-level").length;
+    const topCount = root.querySelectorAll(":scope > .scene, :scope > .folder").length;
+    function updateShortcuts() {
+        const expanded = bar.classList.contains("expanded");
+        const shown = new Set();
+        if (expanded) {
+            for (const menu of [root, ...visible]) {
+                for (const tab of menu.querySelectorAll(":scope > .scene")) shown.add(tab.dataset.sceneId);
+            }
+        }
+        let count = levels + (expanded ? topCount : 0);
+        for (const tab of pinned) {
+            tab.hidden = shown.has(tab.dataset.sceneId);
+            if (!tab.hidden) count++;
+        }
+        bar.style.setProperty("--msn-count", String(Math.max(1, count)));
+    }
+
     function showRows() {
         const next = new Set();
         let parent = bar.classList.contains("expanded") ? root : null;
@@ -480,6 +509,7 @@ export function bindHorizontalBar(bar, options = {}, scrollByFolder = new Map())
             row.scrollLeft = scrollByFolder.get(row.dataset.parentFolder) ?? 0;
         }
         visible = next;
+        updateShortcuts();
     }
 
     function place() {
@@ -528,6 +558,7 @@ export function bindHorizontalBar(bar, options = {}, scrollByFolder = new Map())
         observer.disconnect();
         if (frame) cancelAnimationFrame(frame);
         delete bar._msnRows;
+        bar.style.removeProperty("--msn-count");
         bar.style.removeProperty("--msn-width");
         bar.style.removeProperty("--msn-row-inset");
     };
