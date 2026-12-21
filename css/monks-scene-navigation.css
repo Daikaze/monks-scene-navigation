@@ -459,7 +459,7 @@
     scroll-snap-type: none;
 }
 #scene-navigation.msn-horizontal .msn-strip #scene-navigation-active { gap: 5px; }
-#scene-navigation.msn-horizontal .msn-strip .scene-navigation-menu :is(.scene, .folder) {
+#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .scene-navigation-menu :is(.scene, .folder) {
     flex: none;
     width: max-content;
     min-width: 62px;
@@ -477,60 +477,71 @@
     display: block;
     text-align: left;
 }
-#scene-navigation.msn-horizontal .msn-strip .scene.view { border-color: var(--color-border-highlight, #ee9b40); }
-#scene-navigation.msn-horizontal .msn-strip .scene-level.active { box-shadow: inset 0 -2px var(--color-border-highlight, #ee9b40); }
-#scene-navigation.msn-horizontal .msn-strip .level-row { flex: none; padding: 0; }
-#scene-navigation.msn-horizontal .msn-strip .scene-players { bottom: -6px; }
-#scene-navigation.msn-horizontal .msn-strip .scene-navigation-menu .folder {
+#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .scene.view { border-color: var(--color-border-highlight, #ee9b40); }
+#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .scene-level.active { box-shadow: inset 0 -2px var(--color-border-highlight, #ee9b40); }
+#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .level-row { flex: none; padding: 0; }
+#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .scene-players { bottom: -6px; }
+#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .scene-navigation-menu .folder {
     position: static;
     padding: 0 10px;
     overflow: visible;
 }
-#scene-navigation.msn-horizontal .msn-strip .folder::before,
-#scene-navigation.msn-horizontal .msn-strip .folder::after { display: none; }
+#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .folder::before,
+#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .folder::after { display: none; }
 #scene-navigation.msn-horizontal .folder > .folder-name::before {
     content: "\f07b";
     font: 900 11px var(--font-awesome);
     margin-right: 7px;
 }
 #scene-navigation.msn-horizontal .folder.expanded > .folder-name::before { content: "\f07c"; }
-#scene-navigation.msn-horizontal .msn-strip #scene-navigation-inactive > .folder > menu {
+/* Every expanded folder gets one independent row below its parent. */
+#scene-navigation.msn-horizontal .msn-folder-rows {
     position: absolute;
     top: 100%;
-    left: 0;
-    width: min(226px, var(--msn-width, 200px));
-    max-height: 65vh;
-    overflow: hidden auto;
+    left: var(--msn-row-inset, 0px);
+    right: 0;
+    display: flex;
+    flex-flow: column nowrap;
+    align-items: flex-start;
+    gap: 5px;
+    pointer-events: none;
+}
+#scene-navigation.msn-horizontal:not(.expanded) .msn-folder-rows,
+#scene-navigation.msn-horizontal .msn-folder-row[hidden] {
+    display: none;
+}
+#scene-navigation.msn-horizontal .msn-folder-row:not([hidden]) {
+    display: flex;
+    flex-flow: row nowrap;
+    flex: none;
+    align-items: center;
+    justify-content: flex-start;
+    width: max-content;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: auto hidden;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    flex-flow: column nowrap;
-    gap: 3px;
-    background: var(--color-cool-5, #171820);
-    border: 1px solid var(--color-cool-3, #454655);
-    border-radius: 5px;
-    padding: 4px;
-    z-index: 1;
-    box-shadow: 0 4px 12px #0007;
+    padding: 3px;
+    margin: 0;
+    gap: 5px;
     pointer-events: auto;
+    border-radius: 6px;
+    border-inline-start: 2px solid var(--color-border-highlight, #ee9b40);
+    background-color: var(--color-cool-5-75, #171820d9);
+    box-shadow: 0 2px 6px #0005;
 }
-#scene-navigation.msn-horizontal .msn-strip #scene-navigation-inactive .folder > menu :is(.folder,.scene) {
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
+#scene-navigation.msn-horizontal .scene-navigation-menu .folder.expanded {
+    border-color: var(--color-border-highlight, #ee9b40);
+}
+#scene-navigation.msn-horizontal .scene-navigation-menu .folder.expanded::after {
+    display: none;
+}
+#scene-navigation.msn-horizontal .scene-navigation-menu .folder .folder-name {
     text-align: left;
 }
-#scene-navigation.msn-horizontal .msn-strip #scene-navigation-inactive .folder .folder.expanded {
-    height: auto;
-    padding-right: 2px;
-}
-#scene-navigation.msn-horizontal .msn-strip #scene-navigation-inactive .folder .folder > menu {
-    position: static;
-    width: 100%;
-    padding: 0 0 3px 4px;
-    flex-flow: column nowrap;
-    gap: 3px;
-    background: none;
-}
-#scene-navigation.msn-horizontal .msn-strip .drop-target-before { box-shadow: inset 3px 0 var(--color-border-highlight); }
-#scene-navigation.msn-horizontal .msn-strip .drop-target-after { box-shadow: inset -3px 0 var(--color-border-highlight); }
-#scene-navigation.msn-horizontal .msn-strip .scene:is(.drop-target-before,.drop-target-after)::before { display:none; }
+
+#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .drop-target-before { box-shadow: inset 3px 0 var(--color-border-highlight); }
+#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .drop-target-after { box-shadow: inset -3px 0 var(--color-border-highlight); }
+#scene-navigation.msn-horizontal :is(.msn-strip, .msn-folder-rows) .scene:is(.drop-target-before,.drop-target-after)::before { display:none; }

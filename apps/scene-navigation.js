@@ -54,7 +54,8 @@ export class MonksNavigation extends CONFIG.ui.nav {
         const expanded = this._expanded ?? game.user.getFlag("monks-scene-navigation", "expanded") ?? _context.horizontal;
         bar.classList.toggle("expanded", expanded);
         this._unbindLayout?.();
-        this._unbindLayout = _context.horizontal ? bindHorizontalBar(bar, _options) : undefined;
+        this._rowScroll ??= new Map();
+        this._unbindLayout = _context.horizontal ? bindHorizontalBar(bar, _options, this._rowScroll) : undefined;
         this.setCollapseTooltip(`SCENE_NAVIGATION.${this.expanded ? "COLLAPSE" : "EXPAND"}`);
 
         // Set the previous tooltip to empty if no scene is active
@@ -68,7 +69,7 @@ export class MonksNavigation extends CONFIG.ui.nav {
         // Drag and Drop
         new foundry.applications.ux.DragDrop.implementation({
             dragSelector: ".scene:not(.scene-level),.folder",
-            dropSelector: "#scene-navigation-inactive",
+            dropSelector: "#scene-navigation-inactive, .msn-folder-row",
             callbacks: {
                 dragstart: this.onDragStart.bind(this),
                 dragend: () => this.clearDrag(),
@@ -85,6 +86,15 @@ export class MonksNavigation extends CONFIG.ui.nav {
         const layout = setting("scene-bar-layout");
         const horizontal = layout === "horizontal" || (layout === "auto" && game.user.isGM);
         const scenes = this.prepareScenes();
+        // Render each visible folder once, outside its parent's scroll area.
+        const folderRows = [];
+        function visit(folders) {
+            for (const folder of folders) {
+                folderRows.push(folder);
+                visit(folder.folders);
+            }
+        }
+        if (horizontal) visit(scenes.inactive.folders);
         // Track the actual viewed document. A level switch is not a scene visit.
         const viewed = game.scenes.get(scenes.viewed?.id);
         if (viewed && this._currentScene?.id !== viewed.id) {
@@ -93,7 +103,7 @@ export class MonksNavigation extends CONFIG.ui.nav {
         }
         if (this._lastScene && !game.scenes.get(this._lastScene.id)?.visible) this._lastScene = null;
         return {
-            scenes, horizontal,
+            scenes, horizontal, folderRows,
             canExpand: scenes.inactive.scenes.length || scenes.inactive.folders.length,
             canGoBack: setting("add-back-button") == "everyone" || (setting("add-back-button") == "true" && game.user.isGM),
             useFolders: setting("navigation-folders") == "everyone" || (setting("navigation-folders") == "gm" && game.user.isGM)
@@ -397,15 +407,17 @@ export class MonksNavigation extends CONFIG.ui.nav {
         const folder = target.closest(".folder");
         if (!folder) return;
         const open = folder.classList.toggle("expanded");
+        folder.setAttribute("aria-expanded", String(open));
         const updates = { ["navopen" + folder.dataset.folderId]: open };
         if (open) {
             for (const other of folder.parentElement.querySelectorAll(":scope > .folder.expanded")) {
                 if (other === folder) continue;
                 other.classList.remove("expanded");
+                other.setAttribute("aria-expanded", "false");
                 updates["navopen" + other.dataset.folderId] = false;
             }
         }
-        folder.closest("#scene-navigation")?._msnPlace?.();
+        folder.closest("#scene-navigation")?._msnRows?.();
         return game.user.update({ flags: { "monks-scene-navigation": updates } });
     }
 
@@ -425,7 +437,7 @@ export class MonksNavigation extends CONFIG.ui.nav {
         expanded ??= !this.expanded;
         this._expanded = expanded;
         this.element.classList.toggle("expanded", expanded);
-        this.element._msnPlace?.();
+        this.element._msnRows?.();
         this.setCollapseTooltip(`SCENE_NAVIGATION.${expanded ? "COLLAPSE" : "EXPAND"}`);
         Hooks.callAll("collapseSceneNavigation", this, !expanded);
 
@@ -433,15 +445,43 @@ export class MonksNavigation extends CONFIG.ui.nav {
     }
 }
 
-// The bar stays in Foundry's scaled UI column. Size it to the gap before the
-// sidebar and keep dropdowns outside the scroll strip's clipping rectangle.
-export function bindHorizontalBar(bar, options = {}) {
+// The root bar and each open folder scroll on separate tracks. Keep the
+// visible path in document order so no child is clipped by a scrolling parent.
+export function bindHorizontalBar(bar, options = {}, scrollByFolder = new Map()) {
     const strip = bar.querySelector(".msn-strip");
+    const root = bar.querySelector("#scene-navigation-inactive");
+    const rows = new Map(Array.from(bar.querySelectorAll(".msn-folder-row"),
+        row => [row.dataset.parentFolder, row]));
     const right = document.querySelector("#ui-right");
     const sidebar = document.querySelector("#sidebar");
     const controller = new AbortController();
     const signal = controller.signal;
     let frame;
+    let visible = new Set();
+
+    function showRows() {
+        const next = new Set();
+        let parent = bar.classList.contains("expanded") ? root : null;
+        while (parent) {
+            const folder = parent.querySelector(":scope > .folder.expanded");
+            const row = rows.get(folder?.dataset.folderId);
+            if (!row || next.has(row)) break;
+            next.add(row);
+            parent = row;
+        }
+        for (const row of visible) {
+            if (next.has(row)) continue;
+            if (row.clientWidth) scrollByFolder.set(row.dataset.parentFolder, row.scrollLeft);
+            row.hidden = true;
+        }
+        for (const row of next) {
+            if (visible.has(row)) continue;
+            row.hidden = false;
+            row.scrollLeft = scrollByFolder.get(row.dataset.parentFolder) ?? 0;
+        }
+        visible = next;
+    }
+
     function place() {
         if (!bar.isConnected) return;
         const bounds = bar.getBoundingClientRect();
@@ -451,34 +491,34 @@ export function bindHorizontalBar(bar, options = {}) {
         const free = edge?.width && edge.left > bounds.left ? Math.min(edge.left, innerWidth) : innerWidth;
         const width = Math.max(100, Math.floor((free - bounds.left) / scale) - 16);
         bar.style.setProperty("--msn-width", width + "px");
-        const track = strip.getBoundingClientRect();
-        for (const folder of strip.querySelectorAll("#scene-navigation-inactive > .folder.expanded")) {
-            const box = folder.getBoundingClientRect();
-            const menu = folder.querySelector(":scope > menu");
-            if (!menu) continue;
-            const clipped = box.right <= track.left || box.left >= track.right;
-            menu.style.visibility = clipped || !bar.classList.contains("expanded") ? "hidden" : "";
-            const offset = (box.left - bounds.left) / scale;
-            menu.style.left = Math.max(0, Math.min(offset, width - menu.offsetWidth)) + "px";
-            menu.style.maxHeight = Math.max(60, (innerHeight - track.bottom) / scale - 36) + "px";
-        }
+        const inset = (strip.getBoundingClientRect().left - bounds.left) / scale;
+        bar.style.setProperty("--msn-row-inset", Math.max(0, Math.round(inset)) + "px");
     }
     function schedule() {
         if (!frame) frame = requestAnimationFrame(() => { frame = null; place(); });
     }
-    bar._msnPlace = schedule;
+
+    bar._msnRows = showRows;
     const observer = new ResizeObserver(schedule);
     for (const node of [bar, right, sidebar, bar.parentElement]) if (node) observer.observe(node);
     window.addEventListener("resize", schedule, { signal });
-    strip.addEventListener("scroll", schedule, { signal, passive: true });
-    strip.addEventListener("wheel", event => {
-        if (event.ctrlKey || event.target.closest(".folder > menu") || !event.deltaY ||
-            Math.abs(event.deltaX) >= Math.abs(event.deltaY) || strip.scrollWidth <= strip.clientWidth) return;
-        event.preventDefault();
+    for (const id of scrollByFolder.keys()) if (!rows.has(id)) scrollByFolder.delete(id);
+    bar.addEventListener("scroll", event => {
+        const id = event.target.dataset?.parentFolder;
+        if (id && event.target.clientWidth) scrollByFolder.set(id, event.target.scrollLeft);
+    }, { capture: true, signal, passive: true });
+    bar.addEventListener("wheel", event => {
+        if (event.ctrlKey) return;
+        const track = event.target.closest(".msn-folder-row, .msn-strip");
+        if (!track || track.scrollWidth <= track.clientWidth) return;
         event.stopPropagation();
-        strip.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 24 : event.deltaMode === 2 ? strip.clientWidth : 1);
+        // Keep native horizontal gestures and translate vertical wheel input.
+        if (!event.deltaY || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+        event.preventDefault();
+        track.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 24 : event.deltaMode === 2 ? track.clientWidth : 1);
     }, { signal, passive: false });
     place();
+    showRows();
     if (options.scrollToActiveLevel) {
         strip.querySelector(".scene-level.active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
@@ -487,7 +527,8 @@ export function bindHorizontalBar(bar, options = {}) {
         controller.abort();
         observer.disconnect();
         if (frame) cancelAnimationFrame(frame);
-        delete bar._msnPlace;
+        delete bar._msnRows;
         bar.style.removeProperty("--msn-width");
+        bar.style.removeProperty("--msn-row-inset");
     };
 }

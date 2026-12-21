@@ -1,8 +1,11 @@
-<menu {{#if menu-id}}id="{{menu-id}}" {{/if}}class="scene-navigation-menu flexcol">
+<menu {{#if menu-id}}id="{{menu-id}}" {{/if}}class="scene-navigation-menu {{#if row-id}}msn-folder-row{{else}}flexcol{{/if}}"
+      {{#if row-id}}id="msn-row-{{row-id}}" data-parent-folder="{{row-id}}" aria-label="{{menu-item.name}}" hidden{{/if}}>
     {{#each menu-item.folders as |folder|}}
-    <li class="ui-control folder {{folder.cssClass}}" data-folder-id="{{folder.id}}" data-uuid="{{folder.uuid}}" data-action="toggleFolder" {{#if folder.color}}style="background-color: {{folder.color}}"{{/if}}>
+    <li class="ui-control folder {{folder.cssClass}}" data-folder-id="{{folder.id}}" data-uuid="{{folder.uuid}}" data-action="toggleFolder" {{#if ../flat}}aria-controls="msn-row-{{folder.id}}" aria-expanded="{{#if folder.navopen}}true{{else}}false{{/if}}"{{/if}} {{#if folder.color}}style="background-color: {{folder.color}}"{{/if}}>
         <span class="folder-name ellipsis">{{folder.name}}</span>
+        {{#unless ../flat}}
         {{> "modules/monks-scene-navigation/templates/navigation-menu-partial.hbs" menu-id=false menu-item=folder }}
+        {{/unless}}
     </li>
     {{/each}}
     {{#each menu-item.scenes as |scene|}}

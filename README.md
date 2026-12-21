@@ -1,10 +1,10 @@
-# Monk's Scene Navigation 14.02.1 for Foundry V14
+# Monk's Scene Navigation 14.02.2 for Foundry V14
 
 Daikaze fork, modified 2026-12-21. Horizontal scene navigation and V14 fixes.
 
-Install this fork via Foundry Setup → Add-on Modules → Install Module using the [manifest URL](https://raw.githubusercontent.com/Daikaze/monks-scene-navigation/main/module.json). It shares the original module ID. If the original is already installed, back up the module folder first and replace it with this fork. After switching, updates come from Daikaze. Enable Modify Scene Bar and reload when prompted.
+To update from 14.02.1, click Update in Foundry Setup under Add-on Modules. For a new installation, use Install Module with the [manifest URL](https://raw.githubusercontent.com/Daikaze/monks-scene-navigation/main/module.json). This fork shares the original module ID. Back up the original before switching to this fork. Enable Modify Scene Bar and reload when prompted.
 
-In Configure Settings, open Monk's Scene Navigation and choose Scene Bar Layout. Automatic uses horizontal for GMs and vertical for players. Each user can override it. Expand with the caret, roll the mouse wheel over the bar to scroll, and click a folder to open it. Scroll inside a folder to move through a long list.
+In Configure Settings, open Monk's Scene Navigation and choose Scene Bar Layout. Automatic uses horizontal for GMs and vertical for players. Each user can override it. Expand with the caret, roll the mouse wheel over the bar to scroll, and click a folder to open it. Each folder opens as a horizontal row beneath its parent. Scroll each row independently. Select the same folder to close it or a sibling to switch branches. Vertical mode keeps the existing menus.
 
 Original project by IronMonk. The original documentation follows.
 

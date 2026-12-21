@@ -41,9 +41,16 @@
         {{/each}}
     </menu>
     <div class="inactive-container{{#if useFolders}} folders{{/if}}">
-        {{> "modules/monks-scene-navigation/templates/navigation-menu-partial.hbs" menu-id="scene-navigation-inactive" menu-item=scenes.inactive }}
+        {{> "modules/monks-scene-navigation/templates/navigation-menu-partial.hbs" menu-id="scene-navigation-inactive" menu-item=scenes.inactive flat=horizontal }}
     </div>
     </div>
+    {{#if folderRows.length}}
+    <div class="msn-folder-rows">
+        {{#each folderRows as |row|}}
+        {{> "modules/monks-scene-navigation/templates/navigation-menu-partial.hbs" menu-item=row flat=true row-id=row.id }}
+        {{/each}}
+    </div>
+    {{/if}}
 </nav>
 
 {{#*inline ".scene"}}

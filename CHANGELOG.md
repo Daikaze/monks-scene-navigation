@@ -1,3 +1,7 @@
+# 14.02.2 — Daikaze fork, 2026-12-21
+
+Horizontal mode now opens each folder and subfolder in its own scrollable row. Vertical menus are unchanged.
+
 # 14.02.1 — Daikaze fork, 2026-12-21
 
 Added Scene Bar Layout per user. Fixed Modify Scene Bar, minimize on activate, folder sorting, drag guards and Back across levels. Pulling players now passes the level directly to Foundry. Original GPL license retained.

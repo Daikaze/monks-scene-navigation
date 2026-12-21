@@ -45,7 +45,7 @@
   "MonksSceneNavigation.folder-option.gm": "GM Only",
   "MonksSceneNavigation.folder-option.everyone": "Everyone",
   "MonksSceneNavigation.layout.name": "Scene Bar Layout",
-  "MonksSceneNavigation.layout.hint": "Choose your own layout. Enable Modify Scene Bar first. Scroll a horizontal bar with the mouse wheel.",
+  "MonksSceneNavigation.layout.hint": "Choose your own layout. Enable Modify Scene Bar first. In Horizontal, each open folder has its own row. Use the mouse wheel to scroll the row under the pointer.",
   "MonksSceneNavigation.layout.auto": "Automatic (horizontal for GM, vertical for players)",
   "MonksSceneNavigation.layout.horizontal": "Horizontal",
   "MonksSceneNavigation.layout.vertical": "Vertical"
