@@ -1,7 +1,7 @@
 {
   "title": "Monk's Scene Navigation",
   "description": "Monk's Scene Navigation for Foundry V14. Choose a horizontal or vertical scene bar with folders, levels and player indicators. Modified by Daikaze.",
-  "version": "14.02.3",
+  "version": "14.02.4",
   "authors": [
     {
       "name": "IronMonk",
@@ -63,5 +63,5 @@
     "allowBugReporter": true
   },
   "manifest": "https://raw.githubusercontent.com/Daikaze/monks-scene-navigation/main/module.json",
-  "download": "https://github.com/Daikaze/monks-scene-navigation/releases/download/v14.02.3/monks-scene-navigation-14.02.3.zip"
+  "download": "https://github.com/Daikaze/monks-scene-navigation/releases/download/v14.02.4/monks-scene-navigation-14.02.4.zip"
 }

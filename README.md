@@ -1,4 +1,4 @@
-# Monk's Scene Navigation 14.02.3 for Foundry V14
+# Monk's Scene Navigation 14.02.4 for Foundry V14
 
 Daikaze fork, modified 2026-12-21. In Foundry Setup, open Add-on Modules and update Monk's Scene Navigation. For a new installation, use Install Module with the [manifest URL](https://raw.githubusercontent.com/Daikaze/monks-scene-navigation/main/module.json). Back up the original module before switching to this fork. The module ID and settings are unchanged.
 

@@ -91,6 +91,12 @@ export class MonksNavigation extends CONFIG.ui.nav {
         const folderRows = [];
         function visit(folders) {
             for (const folder of folders) {
+                // Choose the higher contrast label once, before the tab is drawn.
+                if (folder.color != null) {
+                    const [r, g, b] = foundry.utils.Color.from(folder.color).linear.rgb;
+                    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                    if (luminance > 0.179) folder.cssClass += " msn-light-folder";
+                }
                 folderRows.push(folder);
                 visit(folder.folders);
             }

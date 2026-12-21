@@ -515,8 +515,9 @@
     white-space: nowrap;
     font: 600 var(--font-size-12, 12px)/1.15 var(--font-primary, sans-serif);
     text-align: left;
-    color: #f7f4fc;
-    text-shadow: 0 1px 2px #000;
+    color: #fff;
+    text-shadow: none;
+    transition: border-color 100ms ease;
     background: linear-gradient(180deg, #1d0d34f5, #0d041ef5);
     border: 1px solid var(--msn-violet);
     border-radius: 3px;
@@ -526,6 +527,9 @@
 #scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu .folder {
     background: #0c0b10ef;
     border-color: #382745;
+}
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu .folder.msn-light-folder {
+    color: #000;
 }
 #scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu :is(.folder-name,.scene-name,.ellipsis) {
     display: block;
@@ -580,9 +584,17 @@
     cursor: pointer;
 }
 #scene-navigation.msn-horizontal .msn-close-folder i { margin: 0; font-size: 11px; }
-#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu :is(.scene,.folder,.msn-close-folder):hover {
-    filter: brightness(1.35);
-    border-color: #b498d5;
+/* Keep the label and icon crisp, including Foundry's scene-name hover state. */
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu :is(.scene,.folder,.msn-close-folder) :is(.ellipsis,i) {
+    color: inherit;
+    text-shadow: none;
+    filter: none;
+}
+#scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu :is(.scene,.folder,.msn-close-folder):is(:hover,:focus-visible) {
+    filter: none;
+    text-shadow: none;
+    outline: 1px solid currentColor;
+    outline-offset: -2px;
 }
 #scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu .scene.active { border-color: #df8043; }
 #scene-navigation.monks-navigation.msn-horizontal .scene-navigation-menu .scene.view {
